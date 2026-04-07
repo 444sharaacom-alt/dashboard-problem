@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard บันทึกปัญหางาน</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1E3A5F;
+    --navy-light: #2C4F7C;
+    --accent: #00B4D8;
+    --accent2: #48CAE4;
+    --success: #06D6A0;
+    --warning: #FFB703;
+    --danger: #EF233C;
+    --bg: #F0F4F8;
+    --card: #FFFFFF;
+    --text: #1a202c;
+    --muted: #718096;
+    --border: #E2E8F0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Sarabun', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 60%, #1a6b8a 100%);
+    color: #fff; padding: 20px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(30,58,95,0.3);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-left h1 { font-family: 'IBM Plex Sans Thai', sans-serif; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.3px; }
+  .header-left span { font-size: 0.82rem; opacity: 0.75; }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+  #currentDate { background: rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; }
+
+  /* STATS */
+  .stats-bar { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; padding: 24px 32px 0; }
+  .stat-card {
+    background: var(--card); border-radius: 14px; padding: 18px 22px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06); border: 1px solid var(--border);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+  .stat-icon { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
+  .stat-icon.total { background: rgba(30,58,95,0.1); }
+  .stat-icon.success { background: rgba(6,214,160,0.12); }
+  .stat-icon.fail { background: rgba(239,35,60,0.1); }
+  .stat-icon.sites { background: rgba(0,180,216,0.12); }
+  .stat-info label { font-size: 0.75rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-info .num { font-size: 1.8rem; font-weight: 700; line-height: 1; margin-top: 2px; font-family: 'IBM Plex Sans Thai', sans-serif; }
+  .stat-info .num.total { color: var(--navy); }
+  .stat-info .num.success { color: var(--success); }
+  .stat-info .num.fail { color: var(--danger); }
+  .stat-info .num.sites { color: var(--accent); }
+
+  /* TOOLBAR */
+  .toolbar { display: flex; gap: 10px; align-items: center; padding: 20px 32px 0; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 9px; border: none; cursor: pointer; font-family: 'Sarabun', sans-serif; font-size: 0.88rem; font-weight: 600; transition: all .18s; }
+  .btn-primary { background: var(--navy); color: #fff; }
+  .btn-primary:hover { background: var(--navy-light); box-shadow: 0 4px 12px rgba(30,58,95,0.35); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #05c090; box-shadow: 0 4px 12px rgba(6,214,160,0.35); }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-warning:hover { background: #e6a500; box-shadow: 0 4px 12px rgba(255,183,3,0.35); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #d41e38; box-shadow: 0 4px 12px rgba(239,35,60,0.35); }
+  .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+  .btn-outline:hover { background: var(--navy); color: #fff; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+
+  .search-box { margin-left: auto; position: relative; }
+  .search-box input {
+    padding: 9px 16px 9px 38px; border-radius: 9px; border: 1.5px solid var(--border);
+    font-family: 'Sarabun', sans-serif; font-size: 0.88rem; width: 240px;
+    transition: border .2s; outline: none;
+  }
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box .icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1rem; }
+
+  /* TABLE */
+  .table-wrap { margin: 20px 32px 32px; background: var(--card); border-radius: 16px; box-shadow: 0 2px 16px rgba(0,0,0,0.06); border: 1px solid var(--border); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  thead th {
+    background: var(--navy); color: #fff; padding: 12px 14px; text-align: left;
+    font-weight: 600; font-size: 0.82rem; white-space: nowrap;
+    border-right: 1px solid rgba(255,255,255,0.1);
+  }
+  thead th:last-child { border-right: none; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+  tbody tr:hover { background: #f7f9fc; }
+  tbody tr.selected { background: #e8f4fd; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody td { padding: 11px 14px; vertical-align: top; }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+  }
+  .badge-success { background: rgba(6,214,160,0.12); color: #05a07a; }
+  .badge-danger { background: rgba(239,35,60,0.1); color: #c01530; }
+  .badge-warning { background: rgba(255,183,3,0.15); color: #a07000; }
+  .badge-info { background: rgba(0,180,216,0.12); color: #0088a9; }
+  .empty-row td { text-align: center; padding: 40px; color: var(--muted); font-size: 0.95rem; }
+
+  /* MODAL */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; display: none; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 18px; width: 680px; max-width: 95vw;
+    max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    animation: slideUp .25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-header { background: linear-gradient(135deg, var(--navy), var(--navy-light)); color: #fff; padding: 20px 26px; border-radius: 18px 18px 0 0; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 1.1rem; font-weight: 700; }
+  .modal-close { background: rgba(255,255,255,0.2); border: none; color: #fff; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { background: rgba(255,255,255,0.35); }
+  .modal-body { padding: 24px 26px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1/-1; }
+  .form-group label { font-size: 0.82rem; font-weight: 600; color: var(--navy); }
+  .form-group label span { color: var(--danger); }
+  .form-group input, .form-group select, .form-group textarea {
+    padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--border);
+    font-family: 'Sarabun', sans-serif; font-size: 0.88rem; outline: none; transition: border .2s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+  .form-group textarea { resize: vertical; min-height: 70px; }
+  .combo-wrap { position: relative; }
+  .combo-wrap input { width: 100%; }
+  .combo-hint { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .modal-footer { padding: 16px 26px 22px; display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--border); }
+
+  /* CONFIRM */
+  .confirm-modal { width: 400px; }
+  .confirm-body { padding: 28px; text-align: center; }
+  .confirm-icon { font-size: 3rem; margin-bottom: 12px; }
+  .confirm-body h4 { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+  .confirm-body p { color: var(--muted); font-size: 0.9rem; }
+  .confirm-footer { padding: 0 26px 22px; display: flex; gap: 10px; justify-content: center; }
+
+  /* PAGINATION */
+  .pagination { display: flex; gap: 6px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--border); justify-content: flex-end; }
+  .pg-btn { padding: 6px 12px; border-radius: 7px; border: 1.5px solid var(--border); background: #fff; cursor: pointer; font-family: 'Sarabun', sans-serif; font-size: 0.82rem; transition: all .15s; }
+  .pg-btn:hover { border-color: var(--navy); color: var(--navy); }
+  .pg-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .pg-info { color: var(--muted); font-size: 0.82rem; margin-right: auto; padding-left: 6px; }
+
+  @media (max-width: 768px) {
+    .stats-bar { grid-template-columns: 1fr 1fr; padding: 16px; }
+    .toolbar { padding: 12px 16px 0; }
+    .table-wrap { margin: 12px 16px 24px; }
+    header { padding: 14px 16px; }
+    .search-box { width: 100%; margin-left: 0; }
+    .search-box input { width: 100%; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>📋 Dashboard บันทึกปัญหางาน</h1>
+    <span>ระบบติดตามและบันทึกปัญหาการปฏิบัติงาน</span>
+  </div>
+  <div class="header-right">
+    <div id="currentDate"></div>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat-card">
+    <div class="stat-icon total">📊</div>
+    <div class="stat-info"><label>รายการทั้งหมด</label><div class="num total" id="statTotal">0</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon success">✅</div>
+    <div class="stat-info"><label>แก้ไขได้</label><div class="num success" id="statSuccess">0</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon fail">❌</div>
+    <div class="stat-info"><label>แก้ไขไม่ได้</label><div class="num fail" id="statFail">0</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon sites">📡</div>
+    <div class="stat-info"><label>จำนวนไซต์รวม</label><div class="num sites" id="statSites">0</div></div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <button class="btn btn-primary" onclick="openModal()">➕ เพิ่มรายการ</button>
+  <button class="btn btn-success" id="btnEdit" onclick="editSelected()" disabled>✏️ แก้ไข</button>
+  <button class="btn btn-danger" id="btnDelete" onclick="confirmDelete()" disabled>🗑️ ลบ</button>
+  <button class="btn btn-outline" id="btnCancel" onclick="cancelSelect()" disabled>✖ ยกเลิก</button>
+  <button class="btn btn-outline" onclick="exportCSV()" style="margin-left:4px;">📥 Export CSV</button>
+  <button class="btn btn-outline" onclick="exportXLSX()" style="background:#217346;color:#fff;border-color:#217346;">📗 Export Excel</button>
+  <label class="btn btn-outline" style="cursor:pointer;background:#1565C0;color:#fff;border-color:#1565C0;">
+    📂 Import Excel/CSV <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="importFile(event)">
+  </label>
+  <div class="search-box">
+    <span class="icon">🔍</span>
+    <input type="text" placeholder="ค้นหา..." id="searchInput" oninput="doSearch()">
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th style="width:40px"><input type="checkbox" id="checkAll" onchange="toggleAll(this)"></th>
+        <th>#</th>
+        <th>วันที่ปฏิบัติงาน</th>
+        <th>ชื่อทีม</th>
+        <th>ประเภทงาน</th>
+        <th>รายละเอียดปัญหา</th>
+        <th>แก้ไขได้</th>
+        <th>แก้ไขไม่ได้</th>
+        <th>สาเหตุ</th>
+        <th>ไซต์</th>
+        <th>การติดต่อ</th>
+        <th>นัดหมาย</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+  <div class="pagination" id="pagination"></div>
+</div>
+
+<!-- Modal เพิ่ม/แก้ไข -->
+<div class="overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">➕ เพิ่มรายการใหม่</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>วันที่ปฏิบัติงาน <span>*</span></label>
+          <input type="date" id="f_date">
+        </div>
+        <div class="form-group">
+          <label>ชื่อทีม <span>*</span></label>
+          <input type="text" id="f_team" placeholder="เช่น ทีม A, ทีม Network">
+        </div>
+        <div class="form-group">
+          <label>ประเภทงาน <span>*</span></label>
+          <div class="combo-wrap">
+            <input type="text" id="f_type" list="list_type" placeholder="พิมพ์หรือเลือกประเภทงาน" autocomplete="off">
+            <datalist id="list_type">
+              <option>งานระบบ</option>
+              <option>งานสาย</option>
+              <option>งานอุปกรณ์</option>
+              <option>งานซ่อมบำรุง</option>
+              <option>งานติดตั้ง</option>
+              <option>งาน Survey</option>
+              <option>งาน Preventive</option>
+              <option>อื่นๆ</option>
+            </datalist>
+          </div>
+          <span class="combo-hint">💡 พิมพ์ได้เองหรือเลือกจากรายการ</span>
+        </div>
+        <div class="form-group">
+          <label>จำนวนไซต์</label>
+          <input type="number" id="f_sites" placeholder="0" min="0">
+        </div>
+        <div class="form-group full">
+          <label>รายละเอียดปัญหางาน <span>*</span></label>
+          <textarea id="f_detail" placeholder="ระบุรายละเอียดปัญหา..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>สรุปผลแก้ไขได้</label>
+          <textarea id="f_fixed" placeholder="วิธีแก้ไขที่สำเร็จ..." style="min-height:60px"></textarea>
+        </div>
+        <div class="form-group">
+          <label>สรุปผลแก้ไขไม่ได้</label>
+          <textarea id="f_notfixed" placeholder="สาเหตุที่แก้ไขไม่ได้..." style="min-height:60px"></textarea>
+        </div>
+        <div class="form-group full">
+          <label>สาเหตุ</label>
+          <input type="text" id="f_cause" placeholder="ระบุสาเหตุของปัญหา">
+        </div>
+        <div class="form-group">
+          <label>การติดต่อ</label>
+          <div class="combo-wrap">
+            <input type="text" id="f_contact" list="list_contact" placeholder="พิมพ์หรือเลือกช่องทาง" autocomplete="off">
+            <datalist id="list_contact">
+              <option>โทรศัพท์</option>
+              <option>Line</option>
+              <option>Email</option>
+              <option>แจ้งโดยตรง</option>
+              <option>ระบบ Ticket</option>
+              <option>WhatsApp</option>
+              <option>Facebook</option>
+            </datalist>
+          </div>
+          <span class="combo-hint">💡 พิมพ์ได้เองหรือเลือกจากรายการ</span>
+        </div>
+        <div class="form-group">
+          <label>การนัดหมายเข้างาน</label>
+          <input type="date" id="f_appt">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveRecord()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete -->
+<div class="overlay" id="confirmOverlay">
+  <div class="modal confirm-modal">
+    <div class="modal-header">
+      <h3>ยืนยันการลบ</h3>
+      <button class="modal-close" onclick="closeConfirm()">✕</button>
+    </div>
+    <div class="confirm-body">
+      <div class="confirm-icon">⚠️</div>
+      <h4>คุณต้องการลบรายการนี้ใช่หรือไม่?</h4>
+      <p>การลบจะไม่สามารถกู้คืนได้</p>
+    </div>
+    <div class="confirm-footer">
+      <button class="btn btn-outline" onclick="closeConfirm()">ยกเลิก</button>
+      <button class="btn btn-danger" onclick="deleteRecord()">🗑️ ลบเลย</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+let records = JSON.parse(localStorage.getItem('worklog') || '[]');
+let selectedId = null;
+let editId = null;
+let searchQ = '';
+let currentPage = 1;
+const PAGE_SIZE = 15;
+
+// Init date
+const now = new Date();
+document.getElementById('currentDate').textContent =
+  now.toLocaleDateString('th-TH', { year:'numeric', month:'long', day:'numeric', weekday:'short' });
+
+function save() {
+  localStorage.setItem('worklog', JSON.stringify(records));
+}
+
+function getFiltered() {
+  if (!searchQ) return records;
+  const q = searchQ.toLowerCase();
+  return records.filter(r =>
+    Object.values(r).some(v => String(v).toLowerCase().includes(q))
+  );
+}
+
+function renderTable() {
+  const filtered = getFiltered();
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const slice = filtered.slice(start, start + PAGE_SIZE);
+
+  const tbody = document.getElementById('tableBody');
+  if (slice.length === 0) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="12">📭 ยังไม่มีรายการ กดปุ่ม "เพิ่มรายการ" เพื่อเริ่มต้น</td></tr>`;
+  } else {
+    tbody.innerHTML = slice.map((r, i) => `
+      <tr class="${selectedId === r.id ? 'selected' : ''}" onclick="selectRow(${r.id})" style="cursor:pointer">
+        <td><input type="checkbox" ${selectedId === r.id ? 'checked' : ''} onchange="selectRow(${r.id})" onclick="event.stopPropagation()"></td>
+        <td style="color:var(--muted);font-size:.8rem">${start+i+1}</td>
+        <td>${formatDate(r.date)}</td>
+        <td><span class="badge badge-info">${r.team||'-'}</span></td>
+        <td><span class="badge badge-warning">${r.type||'-'}</span></td>
+        <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.detail||''}">${r.detail||'-'}</td>
+        <td>${r.fixed ? `<span class="badge badge-success">${trunc(r.fixed,20)}</span>` : '<span style="color:var(--muted)">-</span>'}</td>
+        <td>${r.notfixed ? `<span class="badge badge-danger">${trunc(r.notfixed,20)}</span>` : '<span style="color:var(--muted)">-</span>'}</td>
+        <td style="font-size:.82rem;color:var(--muted)">${r.cause||'-'}</td>
+        <td style="text-align:center;font-weight:700;color:var(--accent)">${r.sites||0}</td>
+        <td>${r.contact ? `<span class="badge badge-info">${r.contact}</span>` : '-'}</td>
+        <td style="font-size:.82rem">${formatDate(r.appt)||'-'}</td>
+      </tr>
+    `).join('');
+  }
+
+  // Stats
+  document.getElementById('statTotal').textContent = records.length;
+  document.getElementById('statSuccess').textContent = records.filter(r=>r.fixed).length;
+  document.getElementById('statFail').textContent = records.filter(r=>r.notfixed).length;
+  document.getElementById('statSites').textContent = records.reduce((a,r)=>a+(+r.sites||0),0);
+
+  renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+  const el = document.getElementById('pagination');
+  const filtered = getFiltered();
+  if (filtered.length === 0) { el.innerHTML=''; return; }
+  let html = `<span class="pg-info">แสดง ${Math.min((currentPage-1)*PAGE_SIZE+1, filtered.length)}–${Math.min(currentPage*PAGE_SIZE,filtered.length)} จาก ${filtered.length} รายการ</span>`;
+  html += `<button class="pg-btn" onclick="gotoPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+  for (let p=1;p<=totalPages;p++) {
+    if (totalPages > 7 && p > 2 && p < totalPages-1 && Math.abs(p-currentPage)>1) {
+      if (p===3||p===totalPages-2) html+=`<span style="padding:0 4px;color:var(--muted)">…</span>`;
+      continue;
+    }
+    html += `<button class="pg-btn ${p===currentPage?'active':''}" onclick="gotoPage(${p})">${p}</button>`;
+  }
+  html += `<button class="pg-btn" onclick="gotoPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>›</button>`;
+  el.innerHTML = html;
+}
+
+function gotoPage(p) {
+  const totalPages = Math.max(1, Math.ceil(getFiltered().length / PAGE_SIZE));
+  currentPage = Math.max(1, Math.min(p, totalPages));
+  renderTable();
+}
+
+function trunc(s, n) { return s && s.length > n ? s.slice(0,n)+'…' : (s||''); }
+
+function formatDate(d) {
+  if (!d) return '';
+  try {
+    const dt = new Date(d);
+    return dt.toLocaleDateString('th-TH', {day:'2-digit',month:'short',year:'numeric'});
+  } catch { return d; }
+}
+
+function selectRow(id) {
+  selectedId = selectedId === id ? null : id;
+  document.getElementById('btnEdit').disabled = !selectedId;
+  document.getElementById('btnDelete').disabled = !selectedId;
+  document.getElementById('btnCancel').disabled = !selectedId;
+  renderTable();
+}
+
+function cancelSelect() {
+  selectedId = null;
+  document.getElementById('btnEdit').disabled = true;
+  document.getElementById('btnDelete').disabled = true;
+  document.getElementById('btnCancel').disabled = true;
+  document.getElementById('checkAll').checked = false;
+  renderTable();
+}
+
+function toggleAll(cb) {
+  // simple single-select system, toggle all just clears
+  cancelSelect();
+  cb.checked = false;
+}
+
+function doSearch() {
+  searchQ = document.getElementById('searchInput').value;
+  currentPage = 1;
+  renderTable();
+}
+
+function openModal(id=null) {
+  editId = id;
+  document.getElementById('modalTitle').textContent = id ? '✏️ แก้ไขรายการ' : '➕ เพิ่มรายการใหม่';
+  const r = id ? records.find(x=>x.id===id) : {};
+  document.getElementById('f_date').value = r.date||new Date().toISOString().split('T')[0];
+  document.getElementById('f_team').value = r.team||'';
+  document.getElementById('f_type').value = r.type||'';
+  document.getElementById('f_detail').value = r.detail||'';
+  document.getElementById('f_fixed').value = r.fixed||'';
+  document.getElementById('f_notfixed').value = r.notfixed||'';
+  document.getElementById('f_cause').value = r.cause||'';
+  document.getElementById('f_sites').value = r.sites||'';
+  document.getElementById('f_contact').value = r.contact||'';
+  document.getElementById('f_appt').value = r.appt||'';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  editId = null;
+}
+
+function saveRecord() {
+  const date = document.getElementById('f_date').value;
+  const team = document.getElementById('f_team').value.trim();
+  const type = document.getElementById('f_type').value;
+  const detail = document.getElementById('f_detail').value.trim();
+  if (!date||!team||!type||!detail) { alert('กรุณากรอกข้อมูลที่จำเป็น: วันที่, ชื่อทีม, ประเภทงาน, รายละเอียด'); return; }
+  const rec = {
+    id: editId || Date.now(),
+    date, team, type, detail,
+    fixed: document.getElementById('f_fixed').value.trim(),
+    notfixed: document.getElementById('f_notfixed').value.trim(),
+    cause: document.getElementById('f_cause').value.trim(),
+    sites: document.getElementById('f_sites').value,
+    contact: document.getElementById('f_contact').value,
+    appt: document.getElementById('f_appt').value,
+  };
+  if (editId) {
+    const idx = records.findIndex(x=>x.id===editId);
+    if (idx>=0) records[idx]=rec;
+  } else {
+    records.push(rec);
+  }
+  save(); closeModal(); cancelSelect(); renderTable();
+}
+
+function editSelected() {
+  if (selectedId) openModal(selectedId);
+}
+
+function confirmDelete() {
+  if (!selectedId) return;
+  document.getElementById('confirmOverlay').classList.add('show');
+}
+function closeConfirm() { document.getElementById('confirmOverlay').classList.remove('show'); }
+function deleteRecord() {
+  records = records.filter(r=>r.id!==selectedId);
+  save(); closeConfirm(); cancelSelect(); renderTable();
+}
+
+function exportCSV() {
+  const headers = ['วันที่ปฏิบัติงาน','ชื่อทีม','ประเภทงาน','รายละเอียดปัญหา','แก้ไขได้','แก้ไขไม่ได้','สาเหตุ','จำนวนไซต์','การติดต่อ','นัดหมาย'];
+  const rows = records.map(r=>[r.date,r.team,r.type,r.detail,r.fixed,r.notfixed,r.cause,r.sites,r.contact,r.appt].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(','));
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download = 'บันทึกปัญหางาน.csv';
+  a.click();
+}
+
+function exportXLSX() {
+  const COLS = ['วันที่ปฏิบัติงาน','ชื่อทีม','ประเภทงาน','รายละเอียดปัญหางาน','สรุปผลแก้ไขได้','สรุปผลแก้ไขไม่ได้','สาเหตุ','จำนวนไซต์','การติดต่อ','การนัดหมายเข้างาน'];
+  const wsData = [COLS, ...records.map(r=>[r.date,r.team,r.type,r.detail,r.fixed||'',r.notfixed||'',r.cause||'',r.sites||0,r.contact||'',r.appt||''])];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+  // Column widths
+  ws['!cols'] = [12,16,16,30,26,26,22,10,16,18].map(w=>({wch:w}));
+
+  // Header style
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let c=range.s.c; c<=range.e.c; c++) {
+    const addr = XLSX.utils.encode_cell({r:0,c});
+    if (!ws[addr]) continue;
+    ws[addr].s = { font:{bold:true,color:{rgb:'FFFFFF'}}, fill:{fgColor:{rgb:'1E3A5F'}}, alignment:{horizontal:'center',vertical:'center',wrapText:true} };
+  }
+
+  // Stats sheet
+  const stats = [
+    ['รายการ','จำนวน'],
+    ['รายการทั้งหมด', records.length],
+    ['แก้ไขได้', records.filter(r=>r.fixed).length],
+    ['แก้ไขไม่ได้', records.filter(r=>r.notfixed).length],
+    ['จำนวนไซต์รวม', records.reduce((a,r)=>a+(+r.sites||0),0)],
+  ];
+  const ws2 = XLSX.utils.aoa_to_sheet(stats);
+  ws2['!cols'] = [{wch:20},{wch:12}];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'บันทึกปัญหางาน');
+  XLSX.utils.book_append_sheet(wb, ws2, 'สรุปสถิติ');
+  XLSX.writeFile(wb, 'บันทึกปัญหางาน.xlsx');
+}
+
+function importFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    try {
+      let rows = [];
+      if (ext === 'csv') {
+        const text = new TextDecoder('utf-8').decode(e.target.result);
+        const lines = text.replace(/^\uFEFF/,'').split('\n').filter(l=>l.trim());
+        rows = lines.slice(1).map(line => {
+          const cells = line.match(/(".*?"|[^,]+|(?<=,)(?=,)|^(?=,)|(?<=,)$)/g) || [];
+          return cells.map(c => c.replace(/^"|"$/g,'').replace(/""/g,'"').trim());
+        });
+      } else {
+        const wb = XLSX.read(e.target.result, {type:'array'});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const data = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+        rows = data.slice(1);
+      }
+
+      const fieldMap = ['date','team','type','detail','fixed','notfixed','cause','sites','contact','appt'];
+      let imported = 0;
+      rows.forEach(cells => {
+        if (cells.every(c=>!c)) return;
+        const rec = { id: Date.now() + Math.random() };
+        fieldMap.forEach((f,i) => { rec[f] = String(cells[i]||'').trim(); });
+        // normalize date (YYYY-MM-DD)
+        if (rec.date && !/^\d{4}-\d{2}-\d{2}$/.test(rec.date)) {
+          const d = new Date(rec.date);
+          if (!isNaN(d)) rec.date = d.toISOString().split('T')[0];
+        }
+        records.push(rec);
+        imported++;
+      });
+
+      save(); renderTable();
+      alert(`✅ นำเข้าสำเร็จ ${imported} รายการ`);
+    } catch(err) {
+      alert('❌ ไม่สามารถอ่านไฟล์ได้: ' + err.message);
+    }
+    event.target.value = '';
+  };
+
+  if (ext === 'csv') reader.readAsArrayBuffer(file);
+  else reader.readAsArrayBuffer(file);
+}
+
+// Sample data
+if (records.length === 0) {
+  records = [
+    { id:1, date:'2025-04-01', team:'ทีม Network', type:'งานระบบ', detail:'ระบบ Core Network ขัดข้อง ไม่สามารถ Ping ได้', fixed:'รีสตาร์ท Router และตรวจสอบ Config', notfixed:'', cause:'Config ผิดพลาด', sites:5, contact:'โทรศัพท์', appt:'2025-04-03' },
+    { id:2, date:'2025-04-02', team:'ทีม Fiber', type:'งานสาย', detail:'Fiber หัก บริเวณ กม.12', fixed:'', notfixed:'รอนัดช่างเข้าพื้นที่', cause:'อุบัติเหตุรถชน', sites:3, contact:'Line', appt:'2025-04-05' },
+    { id:3, date:'2025-04-02', team:'ทีม A', type:'งานอุปกรณ์', detail:'ONU เสีย ลูกค้าร้องเรียน', fixed:'เปลี่ยน ONU ใหม่', notfixed:'', cause:'อุปกรณ์ชำรุด', sites:1, contact:'ระบบ Ticket', appt:'' },
+  ];
+  save();
+}
+
+renderTable();
+</script>
+</body>
+</html>
